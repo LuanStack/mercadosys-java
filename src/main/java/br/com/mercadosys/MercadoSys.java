@@ -4,6 +4,7 @@ package br.com.mercadosys;
 import br.com.mercadosys.banco.InicializadorBanco;
 import br.com.mercadosys.visoes.CategoriaVisao;
 import br.com.mercadosys.visoes.ProdutoVisao;
+import br.com.mercadosys.visoes.EstoqueVisao;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -18,6 +19,9 @@ public class MercadoSys {
 
     private static final ProdutoVisao VISAO_PRODUTOS =
             new ProdutoVisao(ENTRADA);
+
+    private static final EstoqueVisao VISAO_ESTOQUE =
+            new EstoqueVisao(ENTRADA);
 
     public static void main(String[] args) {
 
@@ -55,11 +59,19 @@ public class MercadoSys {
                 switch (opcao) {
                     case 1 -> VISAO_CATEGORIAS.exibirMenu();
                     case 2 -> VISAO_PRODUTOS.exibirMenu();
-                    case 3 -> System.out.println("Módulo de estoque em desenvolvimento.");
-                    case 4 -> System.out.println("Módulo de caixa em desenvolvimento.");
-                    case 5 -> System.out.println("Módulo de histórico em desenvolvimento.");
-                    case 0 -> System.out.println("\nEncerrando o MercadoSys...");
-                    default -> System.out.println("\nOpção inválida. Tente novamente.");
+                    case 3 -> VISAO_ESTOQUE.exibirMenu();
+                    case 4 -> System.out.println(
+                            "Módulo de caixa em desenvolvimento."
+                    );
+                    case 5 -> System.out.println(
+                            "Módulo de histórico em desenvolvimento."
+                    );
+                    case 0 -> System.out.println(
+                            "\nEncerrando o MercadoSys..."
+                    );
+                    default -> System.out.println(
+                            "\nOpção inválida. Tente novamente."
+                    );
                 }
 
             } catch (NumberFormatException erro) {
