@@ -5,6 +5,7 @@ import br.com.mercadosys.banco.InicializadorBanco;
 import br.com.mercadosys.visoes.CategoriaVisao;
 import br.com.mercadosys.visoes.ProdutoVisao;
 import br.com.mercadosys.visoes.EstoqueVisao;
+import br.com.mercadosys.visoes.VendaVisao;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -22,6 +23,9 @@ public class MercadoSys {
 
     private static final EstoqueVisao VISAO_ESTOQUE =
             new EstoqueVisao(ENTRADA);
+
+    private static final VendaVisao VISAO_VENDAS =
+            new VendaVisao(ENTRADA);
 
     public static void main(String[] args) {
 
@@ -57,18 +61,23 @@ public class MercadoSys {
                 opcao = Integer.parseInt(ENTRADA.nextLine());
 
                 switch (opcao) {
+
                     case 1 -> VISAO_CATEGORIAS.exibirMenu();
+
                     case 2 -> VISAO_PRODUTOS.exibirMenu();
+
                     case 3 -> VISAO_ESTOQUE.exibirMenu();
-                    case 4 -> System.out.println(
-                            "Módulo de caixa em desenvolvimento."
-                    );
+
+                    case 4 -> VISAO_VENDAS.exibirMenu();
+
                     case 5 -> System.out.println(
                             "Módulo de histórico em desenvolvimento."
                     );
+
                     case 0 -> System.out.println(
                             "\nEncerrando o MercadoSys..."
                     );
+
                     default -> System.out.println(
                             "\nOpção inválida. Tente novamente."
                     );
@@ -78,6 +87,7 @@ public class MercadoSys {
                 opcao = -1;
                 System.out.println("\nDigite somente números.");
             }
+
         } while (opcao != 0);
     }
 }
