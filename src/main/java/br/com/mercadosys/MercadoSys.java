@@ -3,6 +3,7 @@ package br.com.mercadosys;
 
 import br.com.mercadosys.banco.InicializadorBanco;
 import br.com.mercadosys.visoes.CategoriaVisao;
+import br.com.mercadosys.visoes.ProdutoVisao;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -11,8 +12,12 @@ import java.util.Scanner;
 public class MercadoSys {
 
     private static final Scanner ENTRADA = new Scanner(System.in);
+
     private static final CategoriaVisao VISAO_CATEGORIAS =
             new CategoriaVisao(ENTRADA);
+
+    private static final ProdutoVisao VISAO_PRODUTOS =
+            new ProdutoVisao(ENTRADA);
 
     public static void main(String[] args) {
 
@@ -49,7 +54,7 @@ public class MercadoSys {
 
                 switch (opcao) {
                     case 1 -> VISAO_CATEGORIAS.exibirMenu();
-                    case 2 -> System.out.println("Módulo de produtos em desenvolvimento.");
+                    case 2 -> VISAO_PRODUTOS.exibirMenu();
                     case 3 -> System.out.println("Módulo de estoque em desenvolvimento.");
                     case 4 -> System.out.println("Módulo de caixa em desenvolvimento.");
                     case 5 -> System.out.println("Módulo de histórico em desenvolvimento.");
