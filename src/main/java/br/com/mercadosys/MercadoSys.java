@@ -6,6 +6,7 @@ import br.com.mercadosys.visoes.CategoriaVisao;
 import br.com.mercadosys.visoes.ProdutoVisao;
 import br.com.mercadosys.visoes.EstoqueVisao;
 import br.com.mercadosys.visoes.VendaVisao;
+import br.com.mercadosys.visoes.HistoricoVendaVisao;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -26,6 +27,9 @@ public class MercadoSys {
 
     private static final VendaVisao VISAO_VENDAS =
             new VendaVisao(ENTRADA);
+
+    private static final HistoricoVendaVisao VISAO_HISTORICO =
+            new HistoricoVendaVisao(ENTRADA);
 
     public static void main(String[] args) {
 
@@ -70,9 +74,7 @@ public class MercadoSys {
 
                     case 4 -> VISAO_VENDAS.exibirMenu();
 
-                    case 5 -> System.out.println(
-                            "Módulo de histórico em desenvolvimento."
-                    );
+                    case 5 -> VISAO_HISTORICO.exibirMenu();
 
                     case 0 -> System.out.println(
                             "\nEncerrando o MercadoSys..."
