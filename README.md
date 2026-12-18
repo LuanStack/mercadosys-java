@@ -94,7 +94,7 @@ O desenvolvimento também busca aplicar conceitos importantes da programação o
 
 | Tecnologia | Aplicação |
 |---|---|
-| Java 21 | Linguagem principal |
+| Java 25 | Linguagem principal |
 | SQLite | Banco de dados relacional |
 | SQLite JDBC | Conexão entre Java e SQLite |
 | Maven | Gerenciamento e compilação do projeto |
@@ -263,7 +263,7 @@ Dessa forma, se uma operação falhar antes da confirmação, o sistema pode rea
 
 Para executar o projeto, são necessárias as seguintes ferramentas:
 
-- Java Development Kit (JDK) 21 ou superior.
+- Java Development Kit (JDK) 25 ou superior.
 - Apache Maven 3.8 ou superior.
 - Git.
 - Terminal ou ambiente de desenvolvimento compatível.
