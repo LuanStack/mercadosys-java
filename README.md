@@ -94,7 +94,7 @@ O desenvolvimento também busca aplicar conceitos importantes da programação o
 
 | Tecnologia | Aplicação |
 |---|---|
-| Java 25 | Linguagem principal |
+| Java 21 | Linguagem principal |
 | SQLite | Banco de dados relacional |
 | SQLite JDBC | Conexão entre Java e SQLite |
 | Maven | Gerenciamento e compilação do projeto |
@@ -149,57 +149,33 @@ Essa organização reduz o acoplamento entre as responsabilidades e facilita fut
 ```text
 mercadosys-java/
 │
-├── .gitignore
 ├── pom.xml
 ├── README.md
 │
-├── src/
-│   ├── main/
-│   │   ├── java/
-│   │   │   └── br/com/mercadosys/
-│   │   │       │
-│   │   │       ├── MercadoSys.java
-│   │   │       │
-│   │   │       ├── banco/
-│   │   │       │   ├── Conexao.java
-│   │   │       │   └── InicializadorBanco.java
-│   │   │       │
-│   │   │       ├── modelos/
-│   │   │       │   ├── Categoria.java
-│   │   │       │   ├── Produto.java
-│   │   │       │   ├── MovimentacaoEstoque.java
-│   │   │       │   ├── Venda.java
-│   │   │       │   └── ItemVenda.java
-│   │   │       │
-│   │   │       ├── repositorios/
-│   │   │       │   ├── CategoriaRepositorio.java
-│   │   │       │   ├── ProdutoRepositorio.java
-│   │   │       │   ├── MovimentacaoEstoqueRepositorio.java
-│   │   │       │   ├── VendaRepositorio.java
-│   │   │       │   └── ItemVendaRepositorio.java
-│   │   │       │
-│   │   │       ├── servicos/
-│   │   │       │   ├── CategoriaServico.java
-│   │   │       │   ├── ProdutoServico.java
-│   │   │       │   ├── EstoqueServico.java
-│   │   │       │   └── VendaServico.java
-│   │   │       │
-│   │   │       └── visoes/
-│   │   │           ├── CategoriaVisao.java
-│   │   │           ├── ProdutoVisao.java
-│   │   │           ├── EstoqueVisao.java
-│   │   │           ├── VendaVisao.java
-│   │   │           └── HistoricoVendaVisao.java
-│   │   │
-│   │   └── resources/
-│   │       └── esquema.sql
-│   │
-│   └── test/
-│       └── java/
-│           └── br/com/mercadosys/
-│
-└── mercadosys.db
+└── src/main/
+    ├── java/br/com/mercadosys/
+    │   ├── MercadoSys.java            (menu principal, herda de MenuVisao)
+    │   ├── banco/         Conexao, InicializadorBanco
+    │   ├── modelos/       Entidade (mãe) + Categoria, Produto, MovimentacaoEstoque, Venda, ItemVenda
+    │   ├── pagamentos/    FormaPagamento (mãe) + Dinheiro, Pix, Cartao
+    │   ├── repositorios/  Repositorio (mãe) + um repositório por modelo
+    │   ├── servicos/      Servico (mãe) + Categoria, Produto, Estoque, Venda
+    │   └── visoes/        MenuVisao (mãe) + Categoria, Produto, Estoque, Venda, HistoricoVenda
+    └── resources/esquema.sql
 ```
+
+### Herança e polimorfismo
+
+| Classe-mãe | O que ela concentra | Filhas |
+|---|---|---|
+| `Entidade` | o `id` de tudo que é salvo no banco | todos os modelos |
+| `Repositorio<T>` | código JDBC (consultar, inserir, atualizar) | os cinco repositórios |
+| `Servico` | `validar(...)` e `limparTexto(...)` | os quatro serviços |
+| `MenuVisao` | laço do menu, leitura de dados e formatação | todas as telas e o `MercadoSys` |
+| `FormaPagamento` | regra de pagamento (valor exato por padrão) | `Dinheiro` (sobrescreve), `Pix`, `Cartao` |
+
+Polimorfismo: `Repositorio` chama o `criar(...)` de cada filho, `MenuVisao` chama o `executar(...)` de cada tela
+e a frente de caixa trata `Dinheiro`, `Pix` e `Cartao` apenas como `FormaPagamento`.
 
 ---
 
@@ -263,7 +239,7 @@ Dessa forma, se uma operação falhar antes da confirmação, o sistema pode rea
 
 Para executar o projeto, são necessárias as seguintes ferramentas:
 
-- Java Development Kit (JDK) 25 ou superior.
+- Java Development Kit (JDK) 21 ou superior.
 - Apache Maven 3.8 ou superior.
 - Git.
 - Terminal ou ambiente de desenvolvimento compatível.
