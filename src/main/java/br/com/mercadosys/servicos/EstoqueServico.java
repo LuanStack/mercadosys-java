@@ -7,115 +7,56 @@ import br.com.mercadosys.repositorios.MovimentacaoEstoqueRepositorio;
 import br.com.mercadosys.repositorios.ProdutoRepositorio;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.List;
 
-public class EstoqueServico {
+public class EstoqueServico extends Servico {
 
     private ProdutoRepositorio produtoRepositorio = new ProdutoRepositorio();
     private MovimentacaoEstoqueRepositorio movimentacaoRepositorio = new MovimentacaoEstoqueRepositorio();
 
-    public void registrarEntrada(int produtoId, long quantidadeMilesimos, String descricao)
+    // tipo: "ENTRADA", "SAIDA" ou "AJUSTE" (no ajuste, a quantidade informada é o novo estoque).
+    public void registrarMovimentacao(int produtoId, String tipo, long quantidade, String descricao)
             throws SQLException {
-        registrarMovimentacao(produtoId, "ENTRADA", quantidadeMilesimos, descricao);
-    }
 
-    public void registrarSaida(int produtoId, long quantidadeMilesimos, String descricao)
-            throws SQLException {
-        registrarMovimentacao(produtoId, "SAIDA", quantidadeMilesimos, descricao);
-    }
-
-    public void registrarAjuste(int produtoId, long quantidadeMilesimos, String descricao)
-            throws SQLException {
-        registrarMovimentacao(produtoId, "AJUSTE", quantidadeMilesimos, descricao);
-    }
-
-    private void registrarMovimentacao(
-            int produtoId,
-            String tipo,
-            long quantidadeMilesimos,
-            String descricao
-    ) throws SQLException {
-
-        if (produtoId <= 0) {
-            throw new IllegalArgumentException("Código de produto inválido.");
-        }
-
-        if (quantidadeMilesimos <= 0) {
-            throw new IllegalArgumentException("A quantidade deve ser maior que zero.");
-        }
+        validar(produtoId > 0, "Código de produto inválido.");
+        validar(quantidade > 0, "A quantidade deve ser maior que zero.");
 
         Produto produto = produtoRepositorio.buscarPorId(produtoId);
-        if (produto == null) {
-            throw new IllegalArgumentException("Produto não encontrado.");
-        }
+        validar(produto != null, "Produto não encontrado.");
 
-        long quantidadeAtual = produto.getQuantidadeEstoqueMilesimos();
-        long novaQuantidade = 0;
+        long atual = produto.getQuantidadeEstoqueMilesimos();
 
-        switch (tipo) {
-            case "ENTRADA":
-                novaQuantidade = quantidadeAtual + quantidadeMilesimos;
-                break;
-
-            case "SAIDA":
-                if (quantidadeMilesimos > quantidadeAtual) {
-                    throw new IllegalArgumentException("Estoque insuficiente para realizar a saída.");
-                }
-                novaQuantidade = quantidadeAtual - quantidadeMilesimos;
-                break;
-
-            case "AJUSTE":
-                long diferenca = Math.abs(quantidadeMilesimos - quantidadeAtual);
-                if (diferenca == 0) {
-                    throw new IllegalArgumentException("O estoque já possui essa quantidade.");
-                }
-                novaQuantidade = quantidadeMilesimos;
-                quantidadeMilesimos = diferenca;
-                break;
-
-            default:
-                throw new IllegalArgumentException("Tipo de movimentação inválido.");
-        }
-
-        descricao = limparDescricao(descricao);
-
-        String tipoRegistrado = tipo;
-        if (tipo.equals("AJUSTE")) {
-            if (novaQuantidade > quantidadeAtual) {
-                tipoRegistrado = "ENTRADA";
-            } else {
-                tipoRegistrado = "SAIDA";
+        long nova = switch (tipo) {
+            case "ENTRADA" -> atual + quantidade;
+            case "SAIDA" -> {
+                validar(quantidade <= atual, "Estoque insuficiente para realizar a saída.");
+                yield atual - quantidade;
             }
-        }
+            case "AJUSTE" -> {
+                validar(quantidade != atual, "O estoque já possui essa quantidade.");
+                yield quantidade;
+            }
+            default -> throw new IllegalArgumentException("Tipo de movimentação inválido.");
+        };
 
-        String sql = "UPDATE produtos SET quantidade_estoque_milesimos = ? WHERE id = ?";
+        // O que fica registrado é sempre a diferença real: se subiu foi ENTRADA, se desceu foi SAIDA.
+        MovimentacaoEstoque movimentacao = new MovimentacaoEstoque(
+                produtoId,
+                nova > atual ? "ENTRADA" : "SAIDA",
+                Math.abs(nova - atual),
+                limparTexto(descricao)
+        );
 
         try (Connection conexao = Conexao.obterConexao()) {
             try {
                 conexao.setAutoCommit(false);
-
-                try (PreparedStatement comando = conexao.prepareStatement(sql)) {
-                    comando.setLong(1, novaQuantidade);
-                    comando.setInt(2, produtoId);
-                    comando.executeUpdate();
-                }
-
-                MovimentacaoEstoque movimentacao = new MovimentacaoEstoque(
-                        produtoId,
-                        tipoRegistrado,
-                        quantidadeMilesimos,
-                        descricao
-                );
+                produtoRepositorio.atualizarEstoque(conexao, produtoId, nova);
                 movimentacaoRepositorio.cadastrar(conexao, movimentacao);
-
                 conexao.commit();
             } catch (SQLException | RuntimeException erro) {
                 conexao.rollback();
                 throw erro;
-            } finally {
-                conexao.setAutoCommit(true);
             }
         }
     }
@@ -125,23 +66,7 @@ public class EstoqueServico {
     }
 
     public List<MovimentacaoEstoque> listarPorProduto(int produtoId) throws SQLException {
-        if (produtoRepositorio.buscarPorId(produtoId) == null) {
-            throw new IllegalArgumentException("Produto não encontrado.");
-        }
-
+        validar(produtoRepositorio.buscarPorId(produtoId) != null, "Produto não encontrado.");
         return movimentacaoRepositorio.listarPorProduto(produtoId);
-    }
-
-    private String limparDescricao(String descricao) {
-        if (descricao == null) {
-            return null;
-        }
-
-        String limpa = descricao.trim();
-        if (limpa.isEmpty()) {
-            return null;
-        }
-
-        return limpa;
     }
 }

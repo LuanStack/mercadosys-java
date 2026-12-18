@@ -2,127 +2,59 @@ package br.com.mercadosys.visoes;
 
 import br.com.mercadosys.modelos.MovimentacaoEstoque;
 import br.com.mercadosys.modelos.Produto;
-import br.com.mercadosys.repositorios.ProdutoRepositorio;
 import br.com.mercadosys.servicos.EstoqueServico;
+import br.com.mercadosys.servicos.ProdutoServico;
 
 import java.sql.SQLException;
 import java.util.List;
-import java.util.Locale;
+import java.util.Objects;
 import java.util.Scanner;
 
-public class EstoqueVisao {
+public class EstoqueVisao extends MenuVisao {
 
-    private Scanner entrada;
-    private EstoqueServico servico;
-    private ProdutoRepositorio produtoRepositorio;
+    private EstoqueServico servico = new EstoqueServico();
+    private ProdutoServico produtoServico = new ProdutoServico();
 
     public EstoqueVisao(Scanner entrada) {
-        this.entrada = entrada;
-        this.servico = new EstoqueServico();
-        this.produtoRepositorio = new ProdutoRepositorio();
+        super(entrada);
     }
 
-    public void exibirMenu() {
-        int opcao = -1;
+    @Override
+    protected String titulo() { return "CONTROLE DE ESTOQUE"; }
 
-        while (opcao != 0) {
-            System.out.println("\n=============================================");
-            System.out.println("             CONTROLE DE ESTOQUE");
-            System.out.println("=============================================");
-            System.out.println("1 - Registrar entrada");
-            System.out.println("2 - Registrar saída");
-            System.out.println("3 - Ajustar estoque");
-            System.out.println("4 - Consultar movimentações");
-            System.out.println("0 - Voltar ao menu principal");
-            System.out.print("\nEscolha uma opção: ");
+    @Override
+    protected String[] opcoes() {
+        return new String[] {"Registrar entrada", "Registrar saída", "Ajustar estoque", "Consultar movimentações"};
+    }
 
-            try {
-                opcao = Integer.parseInt(entrada.nextLine());
-
-                switch (opcao) {
-                    case 1:
-                        registrarEntrada();
-                        break;
-                    case 2:
-                        registrarSaida();
-                        break;
-                    case 3:
-                        registrarAjuste();
-                        break;
-                    case 4:
-                        consultarMovimentacoes();
-                        break;
-                    case 0:
-                        System.out.println("Voltando ao menu principal...");
-                        break;
-                    default:
-                        System.out.println("Opção inválida.");
-                        break;
-                }
-
-            } catch (NumberFormatException erro) {
-                System.out.println("Digite somente números.");
-            } catch (SQLException erro) {
-                System.out.println("Erro ao acessar o banco: " + erro.getMessage());
-            } catch (IllegalArgumentException erro) {
-                System.out.println("Erro: " + erro.getMessage());
-            }
+    @Override
+    protected void executar(int opcao) throws SQLException {
+        switch (opcao) {
+            case 1 -> registrar("ENTRADA", "REGISTRAR ENTRADA", "Entrada registrada com sucesso!");
+            case 2 -> registrar("SAIDA", "REGISTRAR SAÍDA", "Saída registrada com sucesso!");
+            case 3 -> registrar("AJUSTE", "AJUSTAR ESTOQUE", "Estoque ajustado com sucesso!");
+            case 4 -> consultarMovimentacoes();
         }
     }
 
-    private void registrarEntrada() throws SQLException {
-        System.out.println("\n--- REGISTRAR ENTRADA ---");
+    // Entrada, saída e ajuste têm o mesmo passo a passo; só mudam o tipo e os textos.
+    private void registrar(String tipo, String titulo, String mensagemSucesso) throws SQLException {
+        System.out.println("\n--- " + titulo + " ---");
 
         Produto produto = selecionarProduto();
         if (produto == null) {
             return;
         }
 
-        long quantidade = lerQuantidade();
+        long quantidade = lerQuantidade("Quantidade (ex.: 10 ou 1,500): ");
+        String descricao = lerTexto("Descrição da movimentação: ");
 
-        System.out.print("Descrição da movimentação: ");
-        String descricao = entrada.nextLine();
-
-        servico.registrarEntrada(produto.getId(), quantidade, descricao);
-        System.out.println("\nEntrada registrada com sucesso!");
-    }
-
-    private void registrarSaida() throws SQLException {
-        System.out.println("\n--- REGISTRAR SAÍDA ---");
-
-        Produto produto = selecionarProduto();
-        if (produto == null) {
-            return;
-        }
-
-        long quantidade = lerQuantidade();
-
-        System.out.print("Descrição da movimentação: ");
-        String descricao = entrada.nextLine();
-
-        servico.registrarSaida(produto.getId(), quantidade, descricao);
-        System.out.println("\nSaída registrada com sucesso!");
-    }
-
-    private void registrarAjuste() throws SQLException {
-        System.out.println("\n--- AJUSTAR ESTOQUE ---");
-
-        Produto produto = selecionarProduto();
-        if (produto == null) {
-            return;
-        }
-
-        long quantidade = lerQuantidade();
-
-        System.out.print("Descrição do ajuste: ");
-        String descricao = entrada.nextLine();
-
-        servico.registrarAjuste(produto.getId(), quantidade, descricao);
-        System.out.println("\nEstoque ajustado com sucesso!");
+        servico.registrarMovimentacao(produto.getId(), tipo, quantidade, descricao);
+        System.out.println("\n" + mensagemSucesso);
     }
 
     private Produto selecionarProduto() throws SQLException {
-        List<Produto> produtos = produtoRepositorio.listarTodos();
+        List<Produto> produtos = produtoServico.listarProdutos();
 
         if (produtos.isEmpty()) {
             System.out.println("Nenhum produto cadastrado.");
@@ -131,58 +63,30 @@ public class EstoqueVisao {
 
         System.out.println("\nProdutos disponíveis:");
         for (Produto produto : produtos) {
-            System.out.println(
-                    produto.getId() + " - "
-                    + produto.getNome() + " | Estoque: "
-                    + formatarQuantidade(produto.getQuantidadeEstoqueMilesimos())
-            );
+            System.out.println(produto.getId() + " - " + produto.getNome()
+                    + " | Estoque: " + quantidade(produto.getQuantidadeEstoqueMilesimos()));
         }
 
-        System.out.print("\nCódigo do produto: ");
-        int id = Integer.parseInt(entrada.nextLine());
-
-        for (Produto produto : produtos) {
-            if (produto.getId() == id) {
-                return produto;
-            }
+        Produto produto = produtoServico.pesquisarProduto(lerInteiro("\nCódigo do produto: "));
+        if (produto == null) {
+            throw new IllegalArgumentException("Produto não encontrado.");
         }
 
-        throw new IllegalArgumentException("Produto não encontrado.");
-    }
-
-    private long lerQuantidade() {
-        System.out.print("Quantidade (ex.: 10 ou 1,500): ");
-        String texto = entrada.nextLine().trim().replace(",", ".");
-
-        try {
-            double numero = Double.parseDouble(texto);
-            long quantidade = Math.round(numero * 1000);
-
-            if (quantidade <= 0) {
-                throw new IllegalArgumentException("A quantidade deve ser maior que zero.");
-            }
-
-            return quantidade;
-        } catch (NumberFormatException erro) {
-            throw new IllegalArgumentException("Quantidade inválida.");
-        }
+        return produto;
     }
 
     private void consultarMovimentacoes() throws SQLException {
         System.out.println("\n--- HISTÓRICO DE MOVIMENTAÇÕES ---");
         System.out.println("1 - Todas as movimentações");
         System.out.println("2 - Movimentações por produto");
-        System.out.print("\nEscolha uma opção: ");
 
-        int opcao = Integer.parseInt(entrada.nextLine());
+        int opcao = lerInteiro("\nEscolha uma opção: ");
         List<MovimentacaoEstoque> movimentacoes;
 
         if (opcao == 1) {
             movimentacoes = servico.listarMovimentacoes();
         } else if (opcao == 2) {
-            System.out.print("Código do produto: ");
-            int produtoId = Integer.parseInt(entrada.nextLine());
-            movimentacoes = servico.listarPorProduto(produtoId);
+            movimentacoes = servico.listarPorProduto(lerInteiro("Código do produto: "));
         } else {
             System.out.println("Opção inválida.");
             return;
@@ -190,7 +94,6 @@ public class EstoqueVisao {
 
         if (movimentacoes.isEmpty()) {
             System.out.println("\nNenhuma movimentação encontrada.");
-            return;
         }
 
         for (MovimentacaoEstoque movimentacao : movimentacoes) {
@@ -199,23 +102,13 @@ public class EstoqueVisao {
     }
 
     private void exibirMovimentacao(MovimentacaoEstoque movimentacao) {
-        System.out.println("\n---------------------------------------------");
+        System.out.println("\n" + LINHA);
         System.out.println("Código: " + movimentacao.getId());
         System.out.println("Produto: " + movimentacao.getProdutoId());
         System.out.println("Tipo: " + movimentacao.getTipo());
-        System.out.println("Quantidade: " + formatarQuantidade(movimentacao.getQuantidadeMilesimos()));
-
-        if (movimentacao.getDescricao() == null) {
-            System.out.println("Descrição: Sem descrição");
-        } else {
-            System.out.println("Descrição: " + movimentacao.getDescricao());
-        }
-
+        System.out.println("Quantidade: " + quantidade(movimentacao.getQuantidadeMilesimos()));
+        System.out.println("Descrição: " + Objects.requireNonNullElse(movimentacao.getDescricao(), "Sem descrição"));
         System.out.println("Data: " + movimentacao.getDataCriacao());
-        System.out.println("---------------------------------------------");
-    }
-
-    private String formatarQuantidade(long milesimos) {
-        return String.format(Locale.US, "%.3f", milesimos / 1000.0).replace(".", ",");
+        System.out.println(LINHA);
     }
 }

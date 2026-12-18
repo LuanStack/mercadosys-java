@@ -5,75 +5,41 @@ import br.com.mercadosys.servicos.CategoriaServico;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Objects;
 import java.util.Scanner;
 
-public class CategoriaVisao {
+public class CategoriaVisao extends MenuVisao {
 
-    private Scanner entrada;
-    private CategoriaServico servico;
+    private CategoriaServico servico = new CategoriaServico();
 
     public CategoriaVisao(Scanner entrada) {
-        this.entrada = entrada;
-        this.servico = new CategoriaServico();
+        super(entrada);
     }
 
-    public void exibirMenu() {
-        int opcao = -1;
+    @Override
+    protected String titulo() { return "GERENCIAMENTO DE CATEGORIAS"; }
 
-        while (opcao != 0) {
-            System.out.println("\n=============================================");
-            System.out.println("           GERENCIAMENTO DE CATEGORIAS");
-            System.out.println("=============================================");
-            System.out.println("1 - Cadastrar categoria");
-            System.out.println("2 - Listar categorias");
-            System.out.println("3 - Pesquisar categoria");
-            System.out.println("0 - Voltar ao menu principal");
-            System.out.print("\nEscolha uma opção: ");
+    @Override
+    protected String[] opcoes() {
+        return new String[] {"Cadastrar categoria", "Listar categorias", "Pesquisar categoria"};
+    }
 
-            try {
-                opcao = Integer.parseInt(entrada.nextLine());
-
-                switch (opcao) {
-                    case 1:
-                        cadastrarCategoria();
-                        break;
-                    case 2:
-                        listarCategorias();
-                        break;
-                    case 3:
-                        pesquisarCategoria();
-                        break;
-                    case 0:
-                        System.out.println("Voltando ao menu principal...");
-                        break;
-                    default:
-                        System.out.println("Opção inválida. Tente novamente.");
-                        break;
-                }
-
-            } catch (NumberFormatException erro) {
-                System.out.println("Digite somente números.");
-            } catch (SQLException erro) {
-                System.out.println("Erro ao acessar o banco de dados: " + erro.getMessage());
-            }
+    @Override
+    protected void executar(int opcao) throws SQLException {
+        switch (opcao) {
+            case 1 -> cadastrarCategoria();
+            case 2 -> listarCategorias();
+            case 3 -> pesquisarCategoria();
         }
     }
 
     private void cadastrarCategoria() throws SQLException {
         System.out.println("\n--- CADASTRAR CATEGORIA ---");
-        System.out.print("Nome da categoria: ");
-        String nome = entrada.nextLine();
+        String nome = lerTexto("Nome da categoria: ");
+        String descricao = lerTexto("Descrição: ");
 
-        System.out.print("Descrição: ");
-        String descricao = entrada.nextLine();
-
-        try {
-            int id = servico.cadastrarCategoria(nome, descricao);
-            System.out.println("\nCategoria cadastrada com sucesso!");
-            System.out.println("Código: " + id);
-        } catch (IllegalArgumentException erro) {
-            System.out.println("\n" + erro.getMessage());
-        }
+        int id = servico.cadastrarCategoria(nome, descricao);
+        System.out.println("\nCategoria cadastrada com sucesso!\nCódigo: " + id);
     }
 
     private void listarCategorias() throws SQLException {
@@ -82,7 +48,6 @@ public class CategoriaVisao {
 
         if (categorias.isEmpty()) {
             System.out.println("Nenhuma categoria cadastrada.");
-            return;
         }
 
         for (Categoria categoria : categorias) {
@@ -92,32 +57,20 @@ public class CategoriaVisao {
 
     private void pesquisarCategoria() throws SQLException {
         System.out.println("\n--- PESQUISAR CATEGORIA ---");
-        System.out.print("Digite o nome da categoria: ");
-        String nome = entrada.nextLine();
+        Categoria categoria = servico.pesquisarCategoria(lerTexto("Digite o nome da categoria: "));
 
-        try {
-            Categoria categoria = servico.pesquisarCategoria(nome);
-
-            if (categoria == null) {
-                System.out.println("\nCategoria não encontrada.");
-                return;
-            }
-
-            System.out.println("\nCategoria encontrada!");
-            exibirCategoria(categoria);
-        } catch (IllegalArgumentException erro) {
-            System.out.println("\n" + erro.getMessage());
+        if (categoria == null) {
+            System.out.println("\nCategoria não encontrada.");
+            return;
         }
+
+        System.out.println("\nCategoria encontrada!");
+        exibirCategoria(categoria);
     }
 
     private void exibirCategoria(Categoria categoria) {
         System.out.println("\nCódigo: " + categoria.getId());
         System.out.println("Nome: " + categoria.getNome());
-
-        if (categoria.getDescricao() == null) {
-            System.out.println("Descrição: Sem descrição");
-        } else {
-            System.out.println("Descrição: " + categoria.getDescricao());
-        }
+        System.out.println("Descrição: " + Objects.requireNonNullElse(categoria.getDescricao(), "Sem descrição"));
     }
 }

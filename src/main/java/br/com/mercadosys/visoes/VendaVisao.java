@@ -3,126 +3,92 @@ package br.com.mercadosys.visoes;
 import br.com.mercadosys.modelos.ItemVenda;
 import br.com.mercadosys.modelos.Produto;
 import br.com.mercadosys.modelos.Venda;
-import br.com.mercadosys.repositorios.ProdutoRepositorio;
+import br.com.mercadosys.pagamentos.Cartao;
+import br.com.mercadosys.pagamentos.Dinheiro;
+import br.com.mercadosys.pagamentos.FormaPagamento;
+import br.com.mercadosys.pagamentos.Pix;
+import br.com.mercadosys.servicos.ProdutoServico;
 import br.com.mercadosys.servicos.VendaServico;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Scanner;
 
-public class VendaVisao {
+public class VendaVisao extends MenuVisao {
 
-    private Scanner entrada;
-    private VendaServico vendaServico;
-    private ProdutoRepositorio produtoRepositorio;
+    private VendaServico vendaServico = new VendaServico();
+    private ProdutoServico produtoServico = new ProdutoServico();
+
+    // Cada item é uma classe diferente, mas todas são tratadas como FormaPagamento.
+    private FormaPagamento[] formas = {new Dinheiro(), new Pix(), new Cartao()};
 
     public VendaVisao(Scanner entrada) {
-        this.entrada = entrada;
-        this.vendaServico = new VendaServico();
-        this.produtoRepositorio = new ProdutoRepositorio();
+        super(entrada);
     }
 
-    public void exibirMenu() {
-        int opcao = -1;
+    @Override
+    protected String titulo() { return "FRENTE DE CAIXA"; }
 
-        while (opcao != 2) {
-            System.out.println("\n=============================================");
-            System.out.println("                 FRENTE DE CAIXA");
-            System.out.println("=============================================");
-            System.out.println("1 - Iniciar nova venda");
-            System.out.println("2 - Voltar ao menu principal");
-            System.out.print("\nEscolha uma opção: ");
+    @Override
+    protected String[] opcoes() { return new String[] {"Iniciar nova venda"}; }
 
-            try {
-                opcao = Integer.parseInt(entrada.nextLine());
-
-                switch (opcao) {
-                    case 1:
-                        iniciarVenda();
-                        break;
-                    case 2:
-                        System.out.println("\nVoltando ao menu principal...");
-                        break;
-                    default:
-                        System.out.println("\nOpção inválida.");
-                        break;
-                }
-
-            } catch (NumberFormatException erro) {
-                System.out.println("\nDigite somente números.");
-            }
-        }
+    @Override
+    protected void executar(int opcao) throws SQLException {
+        iniciarVenda();
     }
 
-    private void iniciarVenda() {
+    private void iniciarVenda() throws SQLException {
         List<ItemVenda> itens = new ArrayList<>();
+        int opcao = -1;
+        boolean encerrada = false;
 
         System.out.println("\n=============================================");
         System.out.println("                 NOVA VENDA");
         System.out.println("=============================================");
 
-        try {
-            int opcao = -1;
+        while (opcao != 0 && !encerrada) {
+            listarProdutosDisponiveis();
 
-            while (opcao != 0 && opcao != 2) {
-                listarProdutosDisponiveis();
+            System.out.println("\n1 - Adicionar produto");
+            System.out.println("2 - Finalizar seleção");
+            System.out.println("0 - Cancelar venda");
 
-                System.out.println("\n1 - Adicionar produto");
-                System.out.println("2 - Finalizar seleção");
-                System.out.println("0 - Cancelar venda");
-                System.out.print("\nEscolha uma opção: ");
+            // Os erros são tratados aqui para um engano não derrubar o carrinho.
+            try {
+                opcao = lerInteiro("\nEscolha uma opção: ");
 
-                try {
-                    opcao = Integer.parseInt(entrada.nextLine());
-
-                    switch (opcao) {
-                        case 1:
-                            adicionarProduto(itens);
-                            break;
-                        case 2:
-                            System.out.println("\nSeleção encerrada.");
-                            exibirCarrinho(itens);
-                            if (!itens.isEmpty()) {
-                                realizarPagamento(itens);
-                            }
-                            break;
-                        case 0:
-                            itens.clear();
-                            System.out.println("\nVenda cancelada.");
-                            break;
-                        default:
-                            System.out.println("\nOpção inválida.");
-                            break;
+                switch (opcao) {
+                    case 1 -> adicionarProduto(itens);
+                    case 2 -> {
+                        exibirCarrinho(itens);
+                        // Se o pagamento falhar, a venda continua aberta com o mesmo carrinho.
+                        encerrada = itens.isEmpty() || realizarPagamento(itens);
                     }
-
-                } catch (NumberFormatException erro) {
-                    System.out.println("\nDigite somente números.");
+                    case 0 -> System.out.println("\nVenda cancelada.");
+                    default -> System.out.println("\nOpção inválida.");
                 }
-            }
 
-        } catch (SQLException erro) {
-            System.out.println("\nErro ao consultar produtos.");
-            System.out.println("Detalhes: " + erro.getMessage());
+            } catch (NumberFormatException erro) {
+                System.out.println("\nDigite somente números.");
+            } catch (SQLException | IllegalArgumentException erro) {
+                System.out.println("\nNão foi possível concluir a operação.");
+                System.out.println("Motivo: " + erro.getMessage());
+            }
         }
     }
 
     private void listarProdutosDisponiveis() throws SQLException {
-        List<Produto> produtos = produtoRepositorio.listarTodos();
-
         System.out.println("\n========== PRODUTOS DISPONÍVEIS ==========");
 
         boolean encontrou = false;
 
-        for (Produto produto : produtos) {
+        for (Produto produto : produtoServico.listarProdutos()) {
             if (produto.getQuantidadeEstoqueMilesimos() > 0) {
-                System.out.println(
-                        "ID: " + produto.getId()
+                System.out.println("ID: " + produto.getId()
                         + " | Produto: " + produto.getNome()
-                        + " | Preço: " + formatarValorMonetario(produto.getPrecoVendaCentavos())
-                        + " | Estoque: " + formatarQuantidade(produto.getQuantidadeEstoqueMilesimos())
-                );
+                        + " | Preço: " + dinheiro(produto.getPrecoVendaCentavos())
+                        + " | Estoque: " + quantidade(produto.getQuantidadeEstoqueMilesimos()));
                 encontrou = true;
             }
         }
@@ -132,35 +98,14 @@ public class VendaVisao {
         }
     }
 
-    private void adicionarProduto(List<ItemVenda> itens) {
-        try {
-            System.out.print("\nDigite o ID do produto: ");
-            int produtoId = Integer.parseInt(entrada.nextLine());
+    private void adicionarProduto(List<ItemVenda> itens) throws SQLException {
+        int produtoId = lerInteiro("\nDigite o ID do produto: ");
+        long quantidade = lerQuantidade("Digite a quantidade: ");
 
-            System.out.print("Digite a quantidade: ");
-            String textoQuantidade = entrada.nextLine().trim().replace(",", ".");
-            double quantidade = Double.parseDouble(textoQuantidade);
+        vendaServico.adicionarProduto(itens, produtoId, quantidade);
 
-            if (Double.isNaN(quantidade) || Double.isInfinite(quantidade) || quantidade <= 0) {
-                throw new IllegalArgumentException("Informe uma quantidade válida.");
-            }
-
-            long quantidadeMilesimos = Math.round(quantidade * 1000);
-            if (quantidadeMilesimos <= 0) {
-                throw new IllegalArgumentException("A quantidade informada é muito pequena.");
-            }
-
-            vendaServico.adicionarProduto(itens, produtoId, quantidadeMilesimos);
-
-            System.out.println("\nProduto adicionado ao carrinho!");
-            exibirCarrinho(itens);
-
-        } catch (NumberFormatException erro) {
-            System.out.println("\nDigite valores numéricos válidos.");
-        } catch (SQLException | IllegalArgumentException erro) {
-            System.out.println("\nNão foi possível adicionar o produto.");
-            System.out.println("Motivo: " + erro.getMessage());
-        }
+        System.out.println("\nProduto adicionado ao carrinho!");
+        exibirCarrinho(itens);
     }
 
     private void exibirCarrinho(List<ItemVenda> itens) {
@@ -173,95 +118,54 @@ public class VendaVisao {
 
         for (ItemVenda item : itens) {
             System.out.println("\nProduto: " + item.getNomeProduto());
-            System.out.println("Quantidade: " + formatarQuantidade(item.getQuantidadeMilesimos()));
-            System.out.println("Preço unitário: " + formatarValorMonetario(item.getPrecoUnitarioCentavos()));
-            System.out.println("Subtotal: " + formatarValorMonetario(item.getSubtotalCentavos()));
+            System.out.println("Quantidade: " + quantidade(item.getQuantidadeMilesimos()));
+            System.out.println("Preço unitário: " + dinheiro(item.getPrecoUnitarioCentavos()));
+            System.out.println("Subtotal: " + dinheiro(item.getSubtotalCentavos()));
         }
 
-        long total = vendaServico.calcularTotal(itens);
-
         System.out.println("\n------------------------------");
-        System.out.println("TOTAL: " + formatarValorMonetario(total));
+        System.out.println("TOTAL: " + dinheiro(vendaServico.calcularTotal(itens)));
         System.out.println("==============================");
     }
 
-    private void realizarPagamento(List<ItemVenda> itens) {
-        if (itens.isEmpty()) {
-            System.out.println("\nO carrinho está vazio.");
-            return;
-        }
-
+    // Retorna true se a venda foi finalizada.
+    private boolean realizarPagamento(List<ItemVenda> itens) throws SQLException {
         long total = vendaServico.calcularTotal(itens);
 
         System.out.println("\n=============================================");
         System.out.println("                 PAGAMENTO");
         System.out.println("=============================================");
-        System.out.println("Total da compra: " + formatarValorMonetario(total));
-        System.out.println("\n1 - Dinheiro");
-        System.out.println("2 - PIX");
-        System.out.println("3 - Cartão");
-        System.out.print("\nEscolha a forma de pagamento: ");
+        System.out.println("Total da compra: " + dinheiro(total) + "\n");
 
-        try {
-            int opcao = Integer.parseInt(entrada.nextLine());
-            String formaPagamento;
-            long valorRecebido;
-
-            switch (opcao) {
-                case 1:
-                    formaPagamento = "DINHEIRO";
-                    System.out.print("Valor recebido: R$ ");
-                    String textoValor = entrada.nextLine().trim().replace(",", ".");
-                    double valorInformado = Double.parseDouble(textoValor);
-                    if (Double.isNaN(valorInformado) || Double.isInfinite(valorInformado)) {
-                        throw new IllegalArgumentException("Informe um valor numérico válido.");
-                    }
-                    valorRecebido = Math.round(valorInformado * 100);
-                    break;
-
-                case 2:
-                    formaPagamento = "PIX";
-                    valorRecebido = total;
-                    break;
-
-                case 3:
-                    formaPagamento = "CARTAO";
-                    valorRecebido = total;
-                    break;
-
-                default:
-                    System.out.println("\nForma de pagamento inválida.");
-                    return;
-            }
-
-            Venda venda = vendaServico.prepararPagamento(itens, formaPagamento, valorRecebido);
-            vendaServico.finalizarVenda(itens, venda);
-
-            System.out.println("\n=============================================");
-            System.out.println("              VENDA FINALIZADA");
-            System.out.println("=============================================");
-            System.out.println("Número da venda: " + venda.getId());
-            System.out.println("Total: " + formatarValorMonetario(venda.getTotalCentavos()));
-            System.out.println("Pagamento: " + venda.getFormaPagamento());
-            System.out.println("Valor recebido: " + formatarValorMonetario(venda.getValorRecebidoCentavos()));
-            System.out.println("Troco: " + formatarValorMonetario(venda.getTrocoCentavos()));
-            System.out.println("=============================================");
-
-            itens.clear();
-
-        } catch (NumberFormatException erro) {
-            System.out.println("\nDigite um valor numérico válido.");
-        } catch (SQLException | IllegalArgumentException erro) {
-            System.out.println("\nNão foi possível finalizar a venda.");
-            System.out.println("Motivo: " + erro.getMessage());
+        for (int i = 0; i < formas.length; i++) {
+            System.out.println((i + 1) + " - " + formas[i].getNome());
         }
-    }
 
-    private String formatarValorMonetario(long centavos) {
-        return String.format(Locale.US, "R$ %.2f", centavos / 100.0).replace(".", ",");
-    }
+        int opcao = lerInteiro("\nEscolha a forma de pagamento: ");
+        if (opcao < 1 || opcao > formas.length) {
+            System.out.println("\nForma de pagamento inválida.");
+            return false;
+        }
 
-    private String formatarQuantidade(long milesimos) {
-        return String.format(Locale.US, "%.3f", milesimos / 1000.0).replace(".", ",");
+        // Aqui está o polimorfismo: o código não sabe qual é a forma escolhida,
+        // cada uma responde do seu jeito às mesmas perguntas.
+        FormaPagamento forma = formas[opcao - 1];
+        long valorRecebido = forma.pedeValorRecebido() ? lerDinheiro("Valor recebido: R$ ") : total;
+
+        Venda venda = vendaServico.prepararPagamento(itens, forma, valorRecebido);
+        vendaServico.finalizarVenda(itens, venda);
+
+        System.out.println("\n=============================================");
+        System.out.println("              VENDA FINALIZADA");
+        System.out.println("=============================================");
+        System.out.println("Número da venda: " + venda.getId());
+        System.out.println("Total: " + dinheiro(venda.getTotalCentavos()));
+        System.out.println("Pagamento: " + venda.getFormaPagamento());
+        System.out.println("Valor recebido: " + dinheiro(venda.getValorRecebidoCentavos()));
+        System.out.println("Troco: " + dinheiro(venda.getTrocoCentavos()));
+        System.out.println("=============================================");
+
+        itens.clear();
+        return true;
     }
 }

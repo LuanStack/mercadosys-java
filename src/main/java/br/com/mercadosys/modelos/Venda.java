@@ -1,102 +1,32 @@
 package br.com.mercadosys.modelos;
 
-public class Venda {
+public class Venda extends Entidade {
 
-    private int id;
     private long totalCentavos;
     private String formaPagamento;
     private long valorRecebidoCentavos;
     private long trocoCentavos;
-    private String situacao;
+    private String situacao = "FINALIZADA";
     private String dataCriacao;
 
-    public Venda() {
-    }
-
-    public Venda(
-            long totalCentavos,
-            String formaPagamento,
-            long valorRecebidoCentavos,
-            long trocoCentavos
-    ) {
+    public Venda(long totalCentavos, String formaPagamento, long valorRecebidoCentavos, long trocoCentavos) {
         this.totalCentavos = totalCentavos;
         this.formaPagamento = formaPagamento;
         this.valorRecebidoCentavos = valorRecebidoCentavos;
         this.trocoCentavos = trocoCentavos;
-        this.situacao = "FINALIZADA";
     }
 
-    public Venda(
-            int id,
-            long totalCentavos,
-            String formaPagamento,
-            long valorRecebidoCentavos,
-            long trocoCentavos,
-            String situacao,
-            String dataCriacao
-    ) {
-        this.id = id;
-        this.totalCentavos = totalCentavos;
-        this.formaPagamento = formaPagamento;
-        this.valorRecebidoCentavos = valorRecebidoCentavos;
-        this.trocoCentavos = trocoCentavos;
-        this.situacao = situacao;
-        this.dataCriacao = dataCriacao;
-    }
+    public long getTotalCentavos() { return totalCentavos; }
 
-    public int getId() {
-        return id;
-    }
+    public String getFormaPagamento() { return formaPagamento; }
 
-    public void setId(int id) {
-        this.id = id;
-    }
+    public long getValorRecebidoCentavos() { return valorRecebidoCentavos; }
 
-    public long getTotalCentavos() {
-        return totalCentavos;
-    }
+    public long getTrocoCentavos() { return trocoCentavos; }
 
-    public void setTotalCentavos(long totalCentavos) {
-        this.totalCentavos = totalCentavos;
-    }
+    public String getSituacao() { return situacao; }
+    public void setSituacao(String situacao) { this.situacao = situacao; }
 
-    public String getFormaPagamento() {
-        return formaPagamento;
-    }
-
-    public void setFormaPagamento(String formaPagamento) {
-        this.formaPagamento = formaPagamento;
-    }
-
-    public long getValorRecebidoCentavos() {
-        return valorRecebidoCentavos;
-    }
-
-    public void setValorRecebidoCentavos(long valorRecebidoCentavos) {
-        this.valorRecebidoCentavos = valorRecebidoCentavos;
-    }
-
-    public long getTrocoCentavos() {
-        return trocoCentavos;
-    }
-
-    public void setTrocoCentavos(long trocoCentavos) {
-        this.trocoCentavos = trocoCentavos;
-    }
-
-    public String getSituacao() {
-        return situacao;
-    }
-
-    public void setSituacao(String situacao) {
-        this.situacao = situacao;
-    }
-
-    public String getDataCriacao() {
-        return dataCriacao;
-    }
-
-    public void setDataCriacao(String dataCriacao) {
-        this.dataCriacao = dataCriacao;
-    }
+    public String getDataCriacao() { return dataCriacao; }
+    public void setDataCriacao(String dataCriacao) { this.dataCriacao = dataCriacao; }
 }

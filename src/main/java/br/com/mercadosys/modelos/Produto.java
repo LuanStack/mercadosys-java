@@ -1,8 +1,7 @@
 package br.com.mercadosys.modelos;
 
-public class Produto {
+public class Produto extends Entidade {
 
-    private int id;
     private int categoriaId;
     private String nome;
     private String codigoBarras;
@@ -13,94 +12,30 @@ public class Produto {
     private long estoqueMinimoMilesimos;
     private boolean ativo = true;
 
-    public Produto() {
-    }
+    public int getCategoriaId() { return categoriaId; }
+    public void setCategoriaId(int categoriaId) { this.categoriaId = categoriaId; }
 
-    public Produto(int categoriaId, String nome, long precoCustoCentavos, long precoVendaCentavos) {
-        this.categoriaId = categoriaId;
-        this.nome = nome;
-        this.precoCustoCentavos = precoCustoCentavos;
-        this.precoVendaCentavos = precoVendaCentavos;
-        this.ativo = true;
-    }
+    public String getNome() { return nome; }
+    public void setNome(String nome) { this.nome = nome; }
 
-    public int getId() {
-        return id;
-    }
+    public String getCodigoBarras() { return codigoBarras; }
+    public void setCodigoBarras(String codigoBarras) { this.codigoBarras = codigoBarras; }
 
-    public void setId(int id) {
-        this.id = id;
-    }
+    public String getDescricao() { return descricao; }
+    public void setDescricao(String descricao) { this.descricao = descricao; }
 
-    public int getCategoriaId() {
-        return categoriaId;
-    }
+    public long getPrecoCustoCentavos() { return precoCustoCentavos; }
+    public void setPrecoCustoCentavos(long valor) { this.precoCustoCentavos = valor; }
 
-    public void setCategoriaId(int categoriaId) {
-        this.categoriaId = categoriaId;
-    }
+    public long getPrecoVendaCentavos() { return precoVendaCentavos; }
+    public void setPrecoVendaCentavos(long valor) { this.precoVendaCentavos = valor; }
 
-    public String getNome() {
-        return nome;
-    }
+    public long getQuantidadeEstoqueMilesimos() { return quantidadeEstoqueMilesimos; }
+    public void setQuantidadeEstoqueMilesimos(long valor) { this.quantidadeEstoqueMilesimos = valor; }
 
-    public void setNome(String nome) {
-        this.nome = nome;
-    }
+    public long getEstoqueMinimoMilesimos() { return estoqueMinimoMilesimos; }
+    public void setEstoqueMinimoMilesimos(long valor) { this.estoqueMinimoMilesimos = valor; }
 
-    public String getCodigoBarras() {
-        return codigoBarras;
-    }
-
-    public void setCodigoBarras(String codigoBarras) {
-        this.codigoBarras = codigoBarras;
-    }
-
-    public String getDescricao() {
-        return descricao;
-    }
-
-    public void setDescricao(String descricao) {
-        this.descricao = descricao;
-    }
-
-    public long getPrecoCustoCentavos() {
-        return precoCustoCentavos;
-    }
-
-    public void setPrecoCustoCentavos(long precoCustoCentavos) {
-        this.precoCustoCentavos = precoCustoCentavos;
-    }
-
-    public long getPrecoVendaCentavos() {
-        return precoVendaCentavos;
-    }
-
-    public void setPrecoVendaCentavos(long precoVendaCentavos) {
-        this.precoVendaCentavos = precoVendaCentavos;
-    }
-
-    public long getQuantidadeEstoqueMilesimos() {
-        return quantidadeEstoqueMilesimos;
-    }
-
-    public void setQuantidadeEstoqueMilesimos(long quantidadeEstoqueMilesimos) {
-        this.quantidadeEstoqueMilesimos = quantidadeEstoqueMilesimos;
-    }
-
-    public long getEstoqueMinimoMilesimos() {
-        return estoqueMinimoMilesimos;
-    }
-
-    public void setEstoqueMinimoMilesimos(long estoqueMinimoMilesimos) {
-        this.estoqueMinimoMilesimos = estoqueMinimoMilesimos;
-    }
-
-    public boolean isAtivo() {
-        return ativo;
-    }
-
-    public void setAtivo(boolean ativo) {
-        this.ativo = ativo;
-    }
+    public boolean isAtivo() { return ativo; }
+    public void setAtivo(boolean ativo) { this.ativo = ativo; }
 }

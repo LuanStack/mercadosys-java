@@ -2,72 +2,44 @@ package br.com.mercadosys.visoes;
 
 import br.com.mercadosys.modelos.Categoria;
 import br.com.mercadosys.modelos.Produto;
-import br.com.mercadosys.repositorios.CategoriaRepositorio;
+import br.com.mercadosys.servicos.CategoriaServico;
 import br.com.mercadosys.servicos.ProdutoServico;
 
 import java.sql.SQLException;
 import java.util.List;
-import java.util.Locale;
+import java.util.Objects;
 import java.util.Scanner;
 
-public class ProdutoVisao {
+public class ProdutoVisao extends MenuVisao {
 
-    private Scanner entrada;
-    private ProdutoServico servico;
-    private CategoriaRepositorio categoriaRepositorio;
+    private ProdutoServico servico = new ProdutoServico();
+    private CategoriaServico categoriaServico = new CategoriaServico();
 
     public ProdutoVisao(Scanner entrada) {
-        this.entrada = entrada;
-        this.servico = new ProdutoServico();
-        this.categoriaRepositorio = new CategoriaRepositorio();
+        super(entrada);
     }
 
-    public void exibirMenu() {
-        int opcao = -1;
+    @Override
+    protected String titulo() { return "GERENCIAMENTO DE PRODUTOS"; }
 
-        while (opcao != 0) {
-            System.out.println("\n=============================================");
-            System.out.println("            GERENCIAMENTO DE PRODUTOS");
-            System.out.println("=============================================");
-            System.out.println("1 - Cadastrar produto");
-            System.out.println("2 - Listar produtos");
-            System.out.println("3 - Pesquisar produto");
-            System.out.println("0 - Voltar ao menu principal");
-            System.out.print("\nEscolha uma opção: ");
+    @Override
+    protected String[] opcoes() {
+        return new String[] {"Cadastrar produto", "Listar produtos", "Pesquisar produto"};
+    }
 
-            try {
-                opcao = Integer.parseInt(entrada.nextLine());
-
-                switch (opcao) {
-                    case 1:
-                        cadastrarProduto();
-                        break;
-                    case 2:
-                        listarProdutos();
-                        break;
-                    case 3:
-                        pesquisarProduto();
-                        break;
-                    case 0:
-                        System.out.println("Voltando ao menu principal...");
-                        break;
-                    default:
-                        System.out.println("Opção inválida. Tente novamente.");
-                        break;
-                }
-
-            } catch (NumberFormatException erro) {
-                System.out.println("Digite somente números.");
-            } catch (SQLException erro) {
-                System.out.println("Erro ao acessar o banco de dados: " + erro.getMessage());
-            }
+    @Override
+    protected void executar(int opcao) throws SQLException {
+        switch (opcao) {
+            case 1 -> cadastrarProduto();
+            case 2 -> listarProdutos();
+            case 3 -> pesquisarProduto();
         }
     }
 
     private void cadastrarProduto() throws SQLException {
         System.out.println("\n--- CADASTRAR PRODUTO ---");
 
-        List<Categoria> categorias = categoriaRepositorio.listarTodas();
+        List<Categoria> categorias = categoriaServico.listarCategorias();
 
         if (categorias.isEmpty()) {
             System.out.println("Cadastre uma categoria antes de cadastrar produtos.");
@@ -79,50 +51,18 @@ public class ProdutoVisao {
             System.out.println(categoria.getId() + " - " + categoria.getNome());
         }
 
-        try {
-            System.out.print("\nCódigo da categoria: ");
-            int categoriaId = Integer.parseInt(entrada.nextLine());
+        Produto produto = new Produto();
+        produto.setCategoriaId(lerInteiro("\nCódigo da categoria: "));
+        produto.setNome(lerTexto("Nome do produto: "));
+        produto.setCodigoBarras(lerTexto("Código de barras (opcional): "));
+        produto.setDescricao(lerTexto("Descrição (opcional): "));
+        produto.setPrecoCustoCentavos(lerDinheiro("Preço de custo (ex.: 5,50): "));
+        produto.setPrecoVendaCentavos(lerDinheiro("Preço de venda (ex.: 8,90): "));
+        produto.setQuantidadeEstoqueMilesimos(lerQuantidade("Quantidade inicial (ex.: 10 ou 1,500): "));
+        produto.setEstoqueMinimoMilesimos(lerQuantidade("Estoque mínimo (ex.: 5 ou 0,500): "));
 
-            System.out.print("Nome do produto: ");
-            String nome = entrada.nextLine();
-
-            System.out.print("Código de barras (opcional): ");
-            String codigoBarras = entrada.nextLine();
-
-            System.out.print("Descrição (opcional): ");
-            String descricao = entrada.nextLine();
-
-            System.out.print("Preço de custo (ex.: 5,50): ");
-            long precoCusto = converterValorMonetario(entrada.nextLine());
-
-            System.out.print("Preço de venda (ex.: 8,90): ");
-            long precoVenda = converterValorMonetario(entrada.nextLine());
-
-            System.out.print("Quantidade inicial (ex.: 10 ou 1,500): ");
-            long quantidade = converterQuantidade(entrada.nextLine());
-
-            System.out.print("Estoque mínimo (ex.: 5 ou 0,500): ");
-            long estoqueMinimo = converterQuantidade(entrada.nextLine());
-
-            int id = servico.cadastrarProduto(
-                    categoriaId,
-                    nome,
-                    codigoBarras,
-                    descricao,
-                    precoCusto,
-                    precoVenda,
-                    quantidade,
-                    estoqueMinimo
-            );
-
-            System.out.println("\nProduto cadastrado com sucesso!");
-            System.out.println("Código: " + id);
-
-        } catch (NumberFormatException erro) {
-            System.out.println("\nDigite um número válido.");
-        } catch (IllegalArgumentException erro) {
-            System.out.println("\n" + erro.getMessage());
-        }
+        int id = servico.cadastrarProduto(produto);
+        System.out.println("\nProduto cadastrado com sucesso!\nCódigo: " + id);
     }
 
     private void listarProdutos() throws SQLException {
@@ -131,7 +71,6 @@ public class ProdutoVisao {
 
         if (produtos.isEmpty()) {
             System.out.println("Nenhum produto cadastrado.");
-            return;
         }
 
         for (Produto produto : produtos) {
@@ -143,105 +82,40 @@ public class ProdutoVisao {
         System.out.println("\n--- PESQUISAR PRODUTO ---");
         System.out.println("1 - Pesquisar por código");
         System.out.println("2 - Pesquisar por nome");
-        System.out.print("\nEscolha uma opção: ");
 
-        try {
-            int opcao = Integer.parseInt(entrada.nextLine());
-            Produto produto = null;
+        int opcao = lerInteiro("\nEscolha uma opção: ");
+        Produto produto;
 
-            if (opcao == 1) {
-                System.out.print("Código do produto: ");
-                int id = Integer.parseInt(entrada.nextLine());
-                produto = servico.pesquisarProduto(id);
-            } else if (opcao == 2) {
-                System.out.print("Nome do produto: ");
-                String nome = entrada.nextLine();
-                produto = servico.pesquisarProdutoPorNome(nome);
-            } else {
-                System.out.println("Opção inválida.");
-                return;
-            }
-
-            if (produto == null) {
-                System.out.println("\nProduto não encontrado.");
-                return;
-            }
-
-            System.out.println("\nProduto encontrado!");
-            exibirDadosProduto(produto);
-
-        } catch (NumberFormatException erro) {
-            System.out.println("\nDigite um número válido.");
-        } catch (IllegalArgumentException erro) {
-            System.out.println("\n" + erro.getMessage());
+        if (opcao == 1) {
+            produto = servico.pesquisarProduto(lerInteiro("Código do produto: "));
+        } else if (opcao == 2) {
+            produto = servico.pesquisarProdutoPorNome(lerTexto("Nome do produto: "));
+        } else {
+            System.out.println("Opção inválida.");
+            return;
         }
+
+        if (produto == null) {
+            System.out.println("\nProduto não encontrado.");
+            return;
+        }
+
+        System.out.println("\nProduto encontrado!");
+        exibirDadosProduto(produto);
     }
 
     private void exibirDadosProduto(Produto produto) {
-        System.out.println("\n---------------------------------------------");
+        System.out.println("\n" + LINHA);
         System.out.println("Código: " + produto.getId());
         System.out.println("Nome: " + produto.getNome());
         System.out.println("Categoria: " + produto.getCategoriaId());
-
-        if (produto.getCodigoBarras() == null) {
-            System.out.println("Código de barras: Não informado");
-        } else {
-            System.out.println("Código de barras: " + produto.getCodigoBarras());
-        }
-
-        if (produto.getDescricao() == null) {
-            System.out.println("Descrição: Sem descrição");
-        } else {
-            System.out.println("Descrição: " + produto.getDescricao());
-        }
-
-        System.out.println("Preço de custo: " + formatarValorMonetario(produto.getPrecoCustoCentavos()));
-        System.out.println("Preço de venda: " + formatarValorMonetario(produto.getPrecoVendaCentavos()));
-        System.out.println("Quantidade em estoque: " + formatarQuantidade(produto.getQuantidadeEstoqueMilesimos()));
-        System.out.println("Estoque mínimo: " + formatarQuantidade(produto.getEstoqueMinimoMilesimos()));
-
-        if (produto.isAtivo()) {
-            System.out.println("Situação: Ativo");
-        } else {
-            System.out.println("Situação: Inativo");
-        }
-
-        System.out.println("---------------------------------------------");
-    }
-
-    private long converterValorMonetario(String valor) {
-        String normalizado = valor.trim().replace(",", ".");
-
-        try {
-            double numero = Double.parseDouble(normalizado);
-            if (numero < 0) {
-                throw new IllegalArgumentException("Informe um valor monetário válido.");
-            }
-            return Math.round(numero * 100);
-        } catch (NumberFormatException erro) {
-            throw new IllegalArgumentException("Informe um valor monetário válido.");
-        }
-    }
-
-    private long converterQuantidade(String quantidade) {
-        String normalizado = quantidade.trim().replace(",", ".");
-
-        try {
-            double numero = Double.parseDouble(normalizado);
-            if (numero < 0) {
-                throw new IllegalArgumentException("Informe uma quantidade válida.");
-            }
-            return Math.round(numero * 1000);
-        } catch (NumberFormatException erro) {
-            throw new IllegalArgumentException("Informe uma quantidade válida.");
-        }
-    }
-
-    private String formatarValorMonetario(long centavos) {
-        return String.format(Locale.US, "R$ %.2f", centavos / 100.0).replace(".", ",");
-    }
-
-    private String formatarQuantidade(long milesimos) {
-        return String.format(Locale.US, "%.3f", milesimos / 1000.0).replace(".", ",");
+        System.out.println("Código de barras: " + Objects.requireNonNullElse(produto.getCodigoBarras(), "Não informado"));
+        System.out.println("Descrição: " + Objects.requireNonNullElse(produto.getDescricao(), "Sem descrição"));
+        System.out.println("Preço de custo: " + dinheiro(produto.getPrecoCustoCentavos()));
+        System.out.println("Preço de venda: " + dinheiro(produto.getPrecoVendaCentavos()));
+        System.out.println("Quantidade em estoque: " + quantidade(produto.getQuantidadeEstoqueMilesimos()));
+        System.out.println("Estoque mínimo: " + quantidade(produto.getEstoqueMinimoMilesimos()));
+        System.out.println("Situação: " + (produto.isAtivo() ? "Ativo" : "Inativo"));
+        System.out.println(LINHA);
     }
 }
