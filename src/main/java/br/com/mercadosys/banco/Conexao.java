@@ -8,9 +8,7 @@ public class Conexao {
 
     // Configuração padrão do XAMPP: MySQL na porta 3306, usuário root e senha vazia.
     // Se você definiu uma senha para o root, altere a constante SENHA.
-    private static final String URL_BANCO = "jdbc:mysql://localhost:3306/mercadosys"
-            + "?useSSL=false&allowPublicKeyRetrieval=true"
-            + "&serverTimezone=America/Sao_Paulo&characterEncoding=UTF-8";
+    private static final String URL_BANCO = "jdbc:mysql://localhost:3306/mercadosys";
 
     private static final String USUARIO = "root";
     private static final String SENHA = "";
