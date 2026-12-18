@@ -18,7 +18,7 @@ public class CategoriaRepositorio extends Repositorio<Categoria> {
     }
 
     public Categoria buscarPorNome(String nome) throws SQLException {
-        return consultarUm("SELECT * FROM categorias WHERE nome = ? COLLATE NOCASE", nome);
+        return consultarUm("SELECT * FROM categorias WHERE nome = ?", nome);
     }
 
     public Categoria buscarPorId(int id) throws SQLException {

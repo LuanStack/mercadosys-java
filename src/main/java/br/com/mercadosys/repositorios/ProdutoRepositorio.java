@@ -28,7 +28,7 @@ public class ProdutoRepositorio extends Repositorio<Produto> {
     }
 
     public Produto buscarPorNome(String nome) throws SQLException {
-        return consultarUm("SELECT * FROM produtos WHERE nome = ? COLLATE NOCASE", nome);
+        return consultarUm("SELECT * FROM produtos WHERE nome = ?", nome);
     }
 
     // Define a nova quantidade em estoque (usado nas movimentações).

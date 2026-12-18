@@ -1,6 +1,6 @@
 package br.com.mercadosys;
 
-import br.com.mercadosys.banco.InicializadorBanco;
+import br.com.mercadosys.banco.Conexao;
 import br.com.mercadosys.visoes.CategoriaVisao;
 import br.com.mercadosys.visoes.EstoqueVisao;
 import br.com.mercadosys.visoes.HistoricoVendaVisao;
@@ -8,7 +8,6 @@ import br.com.mercadosys.visoes.MenuVisao;
 import br.com.mercadosys.visoes.ProdutoVisao;
 import br.com.mercadosys.visoes.VendaVisao;
 
-import java.io.IOException;
 import java.sql.SQLException;
 import java.util.Scanner;
 
@@ -47,13 +46,17 @@ public class MercadoSys extends MenuVisao {
 
     public static void main(String[] args) {
         try {
-            InicializadorBanco.inicializar();
-            new MercadoSys(new Scanner(System.in)).exibirMenu();
-            System.out.println("\nEncerrando o MercadoSys...");
+            Conexao.obterConexao().close(); // só testa se o MySQL está acessível
+            System.out.println("Conectado ao MySQL com sucesso!");
 
-        } catch (SQLException | IOException erro) {
-            System.out.println("\nErro ao executar o MercadoSys.");
+        } catch (SQLException erro) {
+            System.out.println("\nNão foi possível conectar ao banco de dados.");
+            System.out.println("Verifique se o MySQL do XAMPP está ligado e se o banco 'mercadosys' foi importado.");
             System.out.println("Detalhes: " + erro.getMessage());
+            return;
         }
+
+        new MercadoSys(new Scanner(System.in)).exibirMenu();
+        System.out.println("\nEncerrando o MercadoSys...");
     }
 }
